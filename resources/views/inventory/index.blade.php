@@ -1,5 +1,5 @@
 <x-app-layout>
-    <div x-data="{ isModalOpen: false, isEditMode: false, isAddStockMode: false, currentItemId: null, form: { kode_barang: '', nama_barang: '', kategori: '', stok: '', safety_stock: '', harga: '' }, stockForm: { jumlah: '', catatan: '' } }">
+    <div x-data="{ isModalOpen: false, isEditMode: false, isAddStockMode: false, showNotificationModal: false, currentItemId: null, form: { kode_barang: '', nama_barang: '', kategori: '', stok: '', safety_stock: '', harga: '' }, stockForm: { jumlah: '', catatan: '' } }">
         
         <!-- Header -->
         <div class="flex justify-between items-start mb-6">
@@ -8,7 +8,7 @@
             <p class="text-gray-600 mt-1">Manajemen data barang dan stok inventory</p>
         </div>
         <div class="flex gap-3">
-            <button class="bg-red-500 hover:bg-red-600 transition-colors text-white px-4 py-2 rounded-lg text-sm font-bold shadow-sm flex items-center gap-2">
+            <button @click="showNotificationModal = true" class="bg-red-500 hover:bg-red-600 transition-colors text-white px-4 py-2 rounded-lg text-sm font-bold shadow-sm flex items-center gap-2">
                 <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20"><path d="M10.894 2.553a.968.968 0 00-1.788 0l-7.848 12.986a.968.968 0 00.844 1.461h15.696c.82 0 1.023-.984.844-1.461L10.894 2.553z"></path></svg>
                 Lihat Notifikasi ({{ $criticalCount }})
             </button>
@@ -284,6 +284,114 @@
                         </button>
                     </div>
                 </form>
+            </div>
+        </div>
+
+        <!-- Modal Notifikasi Stok Menipis (Inventory Page) -->
+        <div x-show="showNotificationModal" class="fixed inset-0 z-50 overflow-y-auto" style="display: none;">
+            <div class="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:block sm:p-0">
+                <!-- Background -->
+                <div x-show="showNotificationModal" class="fixed inset-0 bg-gray-500 bg-opacity-75 transition-opacity" @click="showNotificationModal = false"></div>
+
+                <!-- Modal Card -->
+                <div x-show="showNotificationModal" class="inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:w-full sm:max-w-2xl">
+                    <div class="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
+                        <!-- Header -->
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="flex items-center gap-2">
+                                <div class="flex-shrink-0 flex items-center justify-center h-12 w-12 rounded-full bg-red-100">
+                                    <svg class="h-6 w-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4v.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                    </svg>
+                                </div>
+                                <h3 class="text-lg leading-6 font-bold text-gray-900">
+                                    Peringatan Stok Menipis
+                                </h3>
+                            </div>
+                            <button @click="showNotificationModal = false" class="text-gray-400 hover:text-gray-600 focus:outline-none">
+                                <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                                </svg>
+                            </button>
+                        </div>
+
+                        <!-- Content -->
+                        <div class="mt-4">
+                            @if($criticalCount > 0)
+                                <p class="text-sm text-gray-600 mb-4">
+                                    Terdapat <span class="font-bold text-red-600">{{ $criticalCount }} barang</span> dengan stok yang sudah mencapai atau melampaui batas minimum. Silakan segera lakukan restock untuk memastikan ketersediaan stok yang cukup.
+                                </p>
+                                
+                                <div class="space-y-3 max-h-96 overflow-y-auto">
+                                    @php
+                                        $criticalItems = \App\Models\Item::whereColumn('stok', '<=', 'safety_stock')->get();
+                                    @endphp
+                                    @foreach($criticalItems as $item)
+                                        <div class="border border-red-200 rounded-lg p-4 bg-red-50/50 hover:bg-red-50 transition-colors">
+                                            <div class="flex justify-between items-start mb-3">
+                                                <div class="flex-1">
+                                                    <p class="font-bold text-gray-800">{{ $item->nama_barang }}</p>
+                                                    <div class="flex gap-3 mt-1">
+                                                        <span class="text-xs bg-gray-200 text-gray-700 px-2 py-1 rounded">Kode: {{ $item->kode_barang }}</span>
+                                                        <span class="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded">{{ $item->kategori }}</span>
+                                                    </div>
+                                                </div>
+                                                <span class="bg-red-600 text-white text-[10px] font-bold px-3 py-1 rounded-full whitespace-nowrap ml-2">KRITIS</span>
+                                            </div>
+                                            
+                                            <div class="grid grid-cols-3 gap-3 mt-3">
+                                                <div class="bg-white p-2 rounded">
+                                                    <p class="text-[10px] text-gray-500 font-medium">Stok Saat Ini</p>
+                                                    <p class="text-lg font-bold text-red-600">{{ $item->stok }}</p>
+                                                </div>
+                                                <div class="bg-white p-2 rounded">
+                                                    <p class="text-[10px] text-gray-500 font-medium">Minimum Stok</p>
+                                                    <p class="text-lg font-bold text-gray-800">{{ $item->safety_stock }}</p>
+                                                </div>
+                                                <div class="bg-white p-2 rounded">
+                                                    <p class="text-[10px] text-gray-500 font-medium">Harga Unit</p>
+                                                    <p class="text-lg font-bold text-gray-800">Rp {{ number_format($item->harga, 0, ',', '.') }}</p>
+                                                </div>
+                                            </div>
+
+                                            <!-- Progress Bar -->
+                                            @php 
+                                                $percent = $item->safety_stock > 0 ? ($item->stok / $item->safety_stock) * 100 : 0; 
+                                                $percent = $percent > 100 ? 100 : $percent;
+                                            @endphp
+                                            <div class="mt-3">
+                                                <div class="flex justify-between mb-1">
+                                                    <span class="text-[10px] text-gray-600">Progress Stok</span>
+                                                    <span class="text-[10px] font-bold text-red-600">{{ round($percent) }}%</span>
+                                                </div>
+                                                <div class="w-full h-2 bg-gray-200 rounded-full overflow-hidden">
+                                                    <div class="h-full bg-red-600" style="width: {{ $percent }}%;"></div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    @endforeach
+                                </div>
+                            @else
+                                <div class="text-center py-8">
+                                    <div class="flex-shrink-0 flex items-center justify-center h-16 w-16 rounded-full bg-green-100 mx-auto mb-4">
+                                        <svg class="h-8 w-8 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                                        </svg>
+                                    </div>
+                                    <p class="text-gray-600 font-medium">Semua stok barang dalam kondisi aman</p>
+                                    <p class="text-sm text-gray-500 mt-1">Tidak ada barang yang perlu di-restock saat ini.</p>
+                                </div>
+                            @endif
+                        </div>
+                    </div>
+
+                    <!-- Footer -->
+                    <div class="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
+                        <button @click="showNotificationModal = false" class="w-full inline-flex justify-center rounded-lg border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 sm:ml-3 sm:w-auto sm:text-sm transition-colors">
+                            Tutup
+                        </button>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
