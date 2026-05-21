@@ -83,6 +83,26 @@ class PredictionController extends Controller
         $shouldOrder = $item->stok <= $rop || $approachingMinimum;
         $orderQuantity = $shouldOrder ? $recommendedOrder : 0;
 
+        // 8. Hitung prediksi kapan harus order berdasarkan lead time
+        // Hari sampai stok mencapai ROP (kapan harus pesan sesuai lead time)
+        $sisaStokSebelumRop = $item->stok - $rop;
+        $daysUntilNeedToOrder = $averageDailySales > 0 
+            ? floor($sisaStokSebelumRop / $averageDailySales)
+            : 999;
+
+        // Prediksi tanggal pesanan harus dilakukan
+        if ($daysUntilNeedToOrder <= 0) {
+            $predictedOrderDate = 'Hari Ini';
+            $predictedOrderDateFormatted = Carbon::now();
+            // Jika harus order hari ini, barang akan tiba di hari ini + lead time
+            $estimatedArrivalDate = Carbon::now()->addDays($leadTimeDays)->translatedFormat('d M Y');
+        } else {
+            $predictedOrderDateFormatted = Carbon::now()->addDays($daysUntilNeedToOrder);
+            $predictedOrderDate = $predictedOrderDateFormatted->translatedFormat('d M Y');
+            // Barang akan tiba di: tanggal order + lead time
+            $estimatedArrivalDate = $predictedOrderDateFormatted->addDays($leadTimeDays)->translatedFormat('d M Y');
+        }
+
         return [
             'id' => $item->id,
             'kode_barang' => $item->kode_barang,
@@ -96,6 +116,10 @@ class PredictionController extends Controller
             'lead_time_days' => $leadTimeDays,
             'supplier_name' => $supplierName,
             'days_until_stockout' => round($daysUntilStockout, 1),
+            'days_until_order' => $daysUntilNeedToOrder,
+            'predicted_order_date' => $predictedOrderDate,
+            'predicted_order_date_formatted' => $predictedOrderDateFormatted,
+            'estimated_arrival_date' => $estimatedArrivalDate,
             'status' => $status,
             'should_order' => $shouldOrder,
             'recommended_quantity' => round($orderQuantity, 0),

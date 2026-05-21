@@ -6,6 +6,54 @@
             <p class="text-gray-600 mt-2">Prediksi kapan harus melakukan restock berdasarkan data historis penjualan</p>
         </div>
 
+        <!-- Notification Section for Urgent Orders -->
+        @php
+            $urgentOrders = collect($predictions)->filter(fn($p) => $p['should_order']);
+        @endphp
+        
+        @if($urgentOrders->isNotEmpty())
+        <div class="mb-6 space-y-3">
+            @foreach($urgentOrders as $urgent)
+            <div class="bg-gradient-to-r from-red-50 to-orange-50 border-2 border-red-300 rounded-lg p-4 shadow-sm">
+                <div class="flex items-start justify-between">
+                    <div class="flex-1">
+                        <div class="flex items-center gap-2 mb-2">
+                            <svg class="w-5 h-5 text-red-600 animate-pulse" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"></path>
+                            </svg>
+                            <span class="font-bold text-red-700 text-lg">{{ $urgent['nama_barang'] }} ({{ $urgent['kode_barang'] }})</span>
+                            <span class="ml-auto px-3 py-1 bg-red-600 text-white text-xs font-bold rounded-full">URGENT</span>
+                        </div>
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+                            <div>
+                                <span class="text-gray-600">Stok Sekarang:</span>
+                                <p class="font-bold text-lg text-gray-900">{{ number_format($urgent['stok_saat_ini'], 0, ',', '.') }} unit</p>
+                            </div>
+                            <div>
+                                <span class="text-gray-600">Reorder Point:</span>
+                                <p class="font-bold text-lg text-gray-900">{{ number_format($urgent['reorder_point'], 0, ',', '.') }} unit</p>
+                            </div>
+                            <div>
+                                <span class="text-gray-600">Pesan Sekarang:</span>
+                                <p class="font-bold text-lg text-blue-600">{{ number_format($urgent['recommended_quantity'], 0, ',', '.') }} unit</p>
+                            </div>
+                            <div>
+                                <span class="text-gray-600">Kapan Tiba:</span>
+                                <p class="font-bold text-lg text-gray-900">{{ $urgent['estimated_arrival_date'] }}</p>
+                            </div>
+                        </div>
+                        <div class="mt-3 text-xs text-gray-700">
+                            <strong>Kecepatan Penjualan:</strong> {{ number_format($urgent['recent_average_daily_sales'], 2, ',', '.') }} unit/hari | 
+                            <strong>Lead Time:</strong> {{ $urgent['lead_time_days'] }} hari | 
+                            <strong>Supplier:</strong> {{ $urgent['supplier_name'] }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            @endforeach
+        </div>
+        @endif
+
         <!-- Summary Cards -->
         <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
             <div class="bg-red-50 border border-red-200 rounded-lg p-4">
@@ -44,6 +92,7 @@
                             <th class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase">Rata-rata Penjualan/Hari</th>
                             <th class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase">Reorder Point</th>
                             <th class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase">Hari Tersisa</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase">Kapan Harus Pesan</th>
                             <th class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase">Lead Time</th>
                             <th class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase">Status</th>
                             <th class="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase">Rekomendasi Order</th>
@@ -82,6 +131,28 @@
                                         {{ number_format($pred['days_until_stockout'], 1, ',', '.') }} hari
                                     </span>
                                 </td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <div class="text-sm">
+                                        <span class="px-3 py-1 rounded-full text-xs font-bold 
+                                            @if($pred['days_until_order'] <= 0)
+                                                bg-red-100 text-red-700
+                                            @elseif($pred['days_until_order'] <= 3)
+                                                bg-orange-100 text-orange-700
+                                            @elseif($pred['days_until_order'] <= 7)
+                                                bg-yellow-100 text-yellow-700
+                                            @else
+                                                bg-blue-100 text-blue-700
+                                            @endif
+                                        ">
+                                            @if($pred['days_until_order'] <= 0)
+                                                {{ $pred['predicted_order_date_formatted']->translatedFormat('d M Y') }}
+                                            @else
+                                                {{ $pred['predicted_order_date'] }}
+                                            @endif
+                                        </span>
+                                        <div class="text-xs text-gray-600 mt-1">Tiba: {{ $pred['estimated_arrival_date'] }}</div>
+                                    </div>
+                                </td>
                                 <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">
                                     {{ $pred['lead_time_days'] }} hari
                                 </td>
@@ -104,9 +175,12 @@
                                 </td>
                                 <td class="px-6 py-4 whitespace-nowrap">
                                     @if($pred['should_order'])
-                                        <span class="px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-sm font-semibold">
-                                            {{ number_format($pred['recommended_quantity'], 0, ',', '.') }} unit
-                                        </span>
+                                        <div class="flex flex-col gap-1">
+                                            <span class="px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-sm font-bold">
+                                                {{ number_format($pred['recommended_quantity'], 0, ',', '.') }} unit
+                                            </span>
+                                            <span class="text-xs text-gray-500 text-center">(30 hari)</span>
+                                        </div>
                                     @else
                                         <span class="text-gray-400 text-sm">-</span>
                                     @endif
@@ -133,12 +207,14 @@
         <div class="mt-6 bg-blue-50 border border-blue-200 rounded-lg p-4">
             <h3 class="font-semibold text-blue-900 mb-2 flex items-center gap-2">
                 <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"></path></svg>
-                Cara Kerja Rekomendasi Order
+                Cara Kerja Sistem Prediktif
             </h3>
-            <ul class="text-sm text-blue-800 space-y-1 ml-7">
+            <ul class="text-sm text-blue-800 space-y-2 ml-7">
                 <li><strong>Reorder Point (ROP):</strong> (Rata-rata penjualan 90 hari × Lead time) + Safety stock</li>
-                <li><strong>Rekomendasi Order:</strong> Trend terbaru 7 hari × 30 hari (berbasis tren penjualan terkini)</li>
-                <li><strong>Status:</strong> Diperbarui setiap hari berdasarkan stok dan pola penjualan real-time</li>
+                <li><strong>Kapan Harus Pesan:</strong> Tanggal prediksi ketika stok akan mencapai ROP (berdasarkan kecepatan penjualan real-time)</li>
+                <li><strong>Rekomendasi Order:</strong> Jumlah untuk kebutuhan 30 hari (berbasis trend penjualan terkini 7 hari)</li>
+                <li><strong>Estimasi Tiba:</strong> Tanggal barang diperkirakan tiba (Kapan Pesan + Lead Time)</li>
+                <li><strong>Notifikasi Urgent:</strong> Muncul di atas ketika stok mendekati atau sudah di bawah ROP, dengan rekomendasi order langsung</li>
             </ul>
         </div>
     </div>

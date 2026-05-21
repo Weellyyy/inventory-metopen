@@ -19,6 +19,55 @@ class PredictionSeeder extends Seeder
         // Hapus data lama untuk memastikan data fresh
         ItemSale::truncate();
         SupplierLeadTime::truncate();
+        Item::truncate();
+
+        // Buat sample items jika belum ada
+        $sampleItems = [
+            [
+                'kode_barang' => 'CHT-001',
+                'nama_barang' => 'SAPU',
+                'kategori' => 'Makanan',
+                'stok' => 500,
+                'safety_stock' => 100,
+                'harga' => 15000,
+            ],
+            [
+                'kode_barang' => 'CHT-002',
+                'nama_barang' => 'PEL',
+                'kategori' => 'Minuman',
+                'stok' => 700,
+                'safety_stock' => 100,
+                'harga' => 25000,
+            ],
+            [
+                'kode_barang' => 'SBT-001',
+                'nama_barang' => 'CELANA',
+                'kategori' => 'Snack',
+                'stok' => 600,
+                'safety_stock' => 150,
+                'harga' => 18000,
+            ],
+            [
+                'kode_barang' => 'SBT-002',
+                'nama_barang' => 'BAJU',
+                'kategori' => 'Cokelat',
+                'stok' => 700,
+                'safety_stock' => 150,
+                'harga' => 20000,
+            ],
+            [
+                'kode_barang' => 'PTH-001',
+                'nama_barang' => 'AQUA',
+                'kategori' => 'Minuman',
+                'stok' => 130,
+                'safety_stock' => 180,
+                'harga' => 5000,
+            ],
+        ];
+
+        foreach ($sampleItems as $itemData) {
+            Item::create($itemData);
+        }
 
         // Setup supplier lead time dan sales data untuk setiap barang
         $items = Item::all();
