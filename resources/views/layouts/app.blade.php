@@ -17,19 +17,19 @@
                 </div>
                 
                 <nav class="flex-1 px-4 py-4 space-y-2 overflow-y-auto">
-                    <a href="{{ route('dashboard') }}" class="flex items-center px-4 py-2 bg-blue-50 text-blue-700 rounded-lg font-medium">
+                    <a href="{{ route('dashboard') }}" class="flex items-center px-4 py-2 rounded-lg font-medium transition-colors {{ request()->routeIs('dashboard') ? 'bg-blue-50 text-blue-700' : 'text-gray-700 hover:bg-gray-100' }}">
                         Dashboard
                     </a>
-                    <a href="{{ route('inventory.index') }}" class="flex items-center px-4 py-2 text-gray-700 hover:bg-gray-100 rounded-lg font-medium">
+                    <a href="{{ route('inventory.index') }}" class="flex items-center px-4 py-2 rounded-lg font-medium transition-colors {{ request()->routeIs('inventory.*') ? 'bg-blue-50 text-blue-700' : 'text-gray-700 hover:bg-gray-100' }}">
                         Kelola Barang
                     </a>
-                    <a href="{{ route('outbound.index') }}" class="flex items-center px-4 py-2 text-gray-700 hover:bg-gray-100 rounded-lg font-medium">
+                    <a href="{{ route('outbound.index') }}" class="flex items-center px-4 py-2 rounded-lg font-medium transition-colors {{ request()->routeIs('outbound.*') ? 'bg-blue-50 text-blue-700' : 'text-gray-700 hover:bg-gray-100' }}">
                         Barang Keluar
                     </a>
-                    <a href="{{ route('prediction.index') }}" class="flex items-center px-4 py-2 text-gray-700 hover:bg-gray-100 rounded-lg font-medium">
+                    <a href="{{ route('prediction.index') }}" class="flex items-center px-4 py-2 rounded-lg font-medium transition-colors {{ request()->routeIs('prediction.*') ? 'bg-blue-50 text-blue-700' : 'text-gray-700 hover:bg-gray-100' }}">
                         Analisis Prediktif
                     </a>
-                    <a href="{{ route('report.index') }}" class="flex items-center px-4 py-2 text-gray-700 hover:bg-gray-100 rounded-lg font-medium">
+                    <a href="{{ route('report.index') }}" class="flex items-center px-4 py-2 rounded-lg font-medium transition-colors {{ request()->routeIs('report.*') ? 'bg-blue-50 text-blue-700' : 'text-gray-700 hover:bg-gray-100' }}">
                         Laporan
                     </a>
                 </nav>
