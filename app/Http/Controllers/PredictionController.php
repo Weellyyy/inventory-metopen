@@ -159,6 +159,39 @@ class PredictionController extends Controller
         }
     }
 
+    public function getPredictionsApi()
+    {
+        $items = Item::with(['sales' => function($query) {
+            $query->where('sale_date', '>=', Carbon::now()->subMonths(3));
+        }, 'supplierLeadTime'])->get();
+
+        $predictions = [];
+
+        foreach ($items as $item) {
+            $predictions[] = $this->calculatePrediction($item);
+        }
+
+        // Sort berdasarkan urgency
+        usort($predictions, function($a, $b) {
+            return $a['days_until_stockout'] <=> $b['days_until_stockout'];
+        });
+
+        // Count berdasarkan urgency level
+        $criticalCount = collect($predictions)->where('urgency_level', 5)->count();
+        $urgentCount = collect($predictions)->where('urgency_level', '>=', 3)->where('urgency_level', '<', 5)->count();
+        $attentionCount = collect($predictions)->where('urgency_level', 2)->count();
+        $safeCount = collect($predictions)->where('urgency_level', 1)->count();
+
+        return response()->json([
+            'predictions' => $predictions,
+            'critical_count' => $criticalCount,
+            'urgent_count' => $urgentCount,
+            'attention_count' => $attentionCount,
+            'safe_count' => $safeCount,
+            'timestamp' => now()->format('H:i:s')
+        ]);
+    }
+
     public function show($id)
     {
         $item = Item::findOrFail($id);

@@ -30,6 +30,7 @@ Route::middleware('auth')->group(function () {
     Route::resource('inventory', InventoryController::class);
     Route::post('/inventory/{inventory}/add-stock', [InventoryController::class, 'addStock'])->name('inventory.add-stock');
     Route::resource('prediction', PredictionController::class)->only(['index', 'show']);
+    Route::get('/api/predictions', [PredictionController::class, 'getPredictionsApi'])->name('api.predictions');
     Route::resource('outbound', OutboundController::class)->only(['index', 'store']);
     Route::get('/analisis-tren', [AnalysisController::class, 'index'])->name('analisis.index');
 
